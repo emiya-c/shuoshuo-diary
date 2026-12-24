@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f2e7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="随手说">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<title>随手说 · 每日一页的语音日记</title>
+<style>
+:root{
+  --bg:#f8f2e7; --paper:#fffdf8; --line:#ecdfd0; --ink:#4a403a;
+  --muted:#9a8d80; --accent:#e98b74; --accent-soft:#fdece5;
+  --spine:#f5dfd2; --veil-rgb:248,242,231; --veil:.72;
+  --radius:22px;
+  --font-cute:"YouYuan","幼圆","Yuanti SC","Hiragino Maru Gothic ProN","PingFang SC","Microsoft YaHei",sans-serif;
+}
+[data-theme="peach"]{--bg:#fdece8;--paper:#fffaf8;--line:#f3d9d4;--ink:#5a4244;--muted:#a88c8b;
+  --accent:#e8798c;--accent-soft:#fde4e9;--spine:#f7d6d9;--veil-rgb:253,236,232}
+[data-theme="mint"]{--bg:#e9f5ee;--paper:#fbfffc;--line:#d5e9dc;--ink:#3e5248;--muted:#86a092;
+  --accent:#63ab89;--accent-soft:#e1f3e8;--spine:#d6ecd9;--veil-rgb:233,245,238}
+[data-theme="night"]{--bg:#262a40;--paper:#fffaf2;--line:#e9dfd0;--ink:#4a403a;--muted:#9a8d80;
+  --accent:#e58a72;--accent-soft:#fdece5;--spine:#f0dfd1;--veil-rgb:38,42,64;--veil:.55}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background-color:var(--bg);color:var(--ink);
+  font-family:var(--font-cute);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+body{background-repeat:no-repeat;background-size:cover;background-position:center;background-attachment:fixed}
+html[data-glass="1"]{--paper:rgba(255,255,255,.08);--line:rgba(255,255,255,.48);
+  --spine:rgba(255,255,255,.24);--accent-soft:rgba(255,255,255,.18)}
+html[data-glass="1"] .page{box-shadow:none;border-color:rgba(255,255,255,.5)}
+html[data-glass="1"] .entry{background:transparent}
+html[data-glass="1"] .entry-text{text-shadow:0 1px 3px rgba(255,255,255,.85)}
+html[data-glass="1"][data-wall="dark"] .page,
+html[data-glass="1"][data-wall="dark"] .entry-time,
+html[data-glass="1"][data-wall="dark"] .page-foot,
+html[data-glass="1"][data-wall="dark"] .mic-label,
+html[data-glass="1"][data-wall="dark"] .empty-day,
+html[data-glass="1"][data-wall="dark"] .past-note,
+html[data-glass="1"][data-wall="dark"] .page-title,
+html[data-glass="1"][data-wall="dark"] .page-date{color:#fff9f2;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+html[data-glass="1"][data-wall="dark"] .entry-text{background:rgba(0,0,0,.28);padding:1px 6px;
+  border-radius:7px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+html[data-glass="1"][data-wall="dark"] .rule,
+html[data-glass="1"][data-wall="dark"] .composer{border-color:rgba(255,255,255,.45)}
+html[data-glass="1"][data-wall="dark"] textarea,
+html[data-glass="1"][data-wall="dark"] .toolbar input,
+html[data-glass="1"][data-wall="dark"] .url-row input{color:#fff9f2}
+html[data-glass="1"] .dress-panel{background:rgba(255,255,255,.84);border-color:var(--line)}
+#veil{position:fixed;inset:0;background:rgba(var(--veil-rgb),var(--veil));pointer-events:none;z-index:0;display:none}
+body.has-wallpaper #veil{display:block}
+.app{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:26px 18px calc(44px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:9px}
+.brand svg{width:24px;height:24px;flex:none}
+h1{margin:0;font-size:25px;font-weight:600;letter-spacing:.05em}
+.sub{color:var(--muted);font-size:13px}
+.header-right{display:flex;align-items:center;gap:10px}
+.dress-wrap{position:relative}
+.btn{display:inline-block;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);
+  border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap;
+  transition:transform .12s;text-align:center;user-select:none}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.rec{color:var(--accent);border-color:var(--accent-soft);background:var(--accent-soft)}
+.dress-btn{padding:7px 14px;font-size:13px}
+.dress-panel{position:absolute;right:0;top:calc(100% + 10px);width:292px;max-width:calc(100vw - 28px);
+  background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:16px;z-index:12;
+  box-shadow:0 10px 30px rgba(90,70,55,.12)}
+.dress-title{font-size:13px;color:var(--muted);margin:0 0 9px}
+.dress-title:not(:first-child){margin-top:16px}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.theme-card{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--paper);
+  border-radius:12px;padding:8px 10px;cursor:pointer;font:inherit;font-size:13px;color:var(--ink)}
+.theme-card.active{border-color:var(--accent);background:var(--accent-soft)}
+.theme-dots{display:flex;flex:none}
+.theme-dots i{width:11px;height:11px;border-radius:50%;display:block;border:1.5px solid var(--paper);margin-right:-3px}
+.dress-row{display:flex;gap:8px}
+.dress-row .btn{flex:1;padding:8px 10px;font-size:13px}
+.upload-label{position:relative;overflow:hidden}
+.upload-label input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:999px}
+.punct-row{display:flex;align-items:center;gap:6px;margin-top:14px;color:var(--muted);font-size:12px;cursor:pointer}
+.punct-row input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+.tiny-btn{width:100%;margin-top:6px;padding:6px 10px;font-size:12px}
+@media(max-width:520px){ .we-only{display:none} }
+.wall-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.wall-card{height:54px;border-radius:11px;border:2px solid var(--line);cursor:pointer;padding:0;
+  position:relative;overflow:hidden;transition:transform .12s}
+.wall-card:hover{transform:scale(1.04)}
+.wall-card.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent)}
+.wall-card span{position:absolute;left:0;right:0;bottom:0;font-size:10px;color:#fff;
+  background:rgba(0,0,0,.28);padding:1px 0;text-align:center;font-family:var(--font-cute)}
+.drop-zone{border:1.5px dashed var(--line);border-radius:12px;padding:9px 10px;margin-top:8px;
+  text-align:center;font-size:12px;color:var(--muted);cursor:pointer}
+.drop-zone:hover,.drop-zone.over{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.url-row{display:flex;gap:6px;margin-top:8px}
+.url-row input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);
+  padding:6px 11px;font:inherit;font-size:12px;color:var(--ink);outline:none}
+.url-row input:focus{border-color:var(--accent)}
+.url-row .btn{padding:6px 11px;font-size:12px}
+.import-hint{font-size:11px;color:var(--muted);line-height:1.5;margin:6px 0 8px}
+.veil-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:14px}
+.veil-row input{flex:1;accent-color:var(--accent)}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.toolbar input{flex:1;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);
+  padding:9px 16px;font:inherit;font-size:15px;outline:none;color:var(--ink)}
+.toolbar input:focus{border-color:var(--accent)}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.nav-arrow{width:36px;height:36px;flex:none;border:1.5px solid var(--line);background:var(--paper);
+  border-radius:50%;color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+.nav-arrow:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.nav-arrow:disabled{opacity:.35;cursor:default}
+.nav-center{flex:1;min-width:0;text-align:center}
+.date-wrap{position:relative;display:inline-block;cursor:pointer}
+#navDate{font-size:15px;font-weight:600}
+#datePicker{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.nav-tabs{display:flex;gap:6px;justify-content:center;margin-top:7px;overflow-x:auto;padding:2px 0}
+.tab{flex:none;width:31px;height:31px;border-radius:11px;border:1.5px solid transparent;background:transparent;
+  color:var(--muted);font-size:12px;cursor:pointer;position:relative;font-variant-numeric:tabular-nums}
+.tab.has{color:var(--ink);font-weight:600}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tab .dot{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:4px;height:4px;
+  border-radius:50%;background:var(--accent)}
+.tab.active .dot{background:#fff}
+.today-btn{padding:7px 13px;font-size:13px}
+.page{position:relative;background:var(--paper);border:1.5px solid var(--line);border-radius:var(--radius);
+  box-shadow:inset 8px 0 0 var(--spine);padding:24px 24px 16px 28px}
+.page::before{content:"";position:absolute;top:-9px;left:50%;transform:translateX(-50%) rotate(-2deg);
+  width:86px;height:18px;background:var(--accent-soft);border:1px solid var(--line);border-radius:4px;opacity:.9}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.page-date{font-size:22px;font-weight:600;letter-spacing:.04em}
+.page-meta{font-size:13px;color:var(--muted);margin-top:2px}
+.page-no{font-size:12px;color:var(--muted);border:1.5px solid var(--line);border-radius:999px;
+  padding:3px 12px;white-space:nowrap;margin-top:3px}
+.rule{height:1.5px;background:var(--line);margin:14px 0 16px;border-radius:2px}
+.entries{min-height:64px}
+.entry{display:flex;gap:14px;padding:10px 6px 10px 10px;margin-bottom:6px;border-radius:12px;
+  border-left:4px solid var(--spine);background:rgba(255,255,255,.42)}
+.entry.grouped{padding-top:3px;padding-bottom:3px;margin-bottom:2px}
+.entry.grouped .entry-time::after{content:"";display:inline-block;width:3px;height:3px;border-radius:50%;
+  background:var(--line);vertical-align:middle}
+.entry-time{flex:none;width:48px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
+.entry-main{flex:1;min-width:0}
+.entry-text{white-space:pre-wrap;word-break:break-word;font-size:16px;line-height:1.7}
+.entry-tools{display:flex;align-items:center;gap:10px;margin-top:5px;opacity:.7;transition:opacity .15s}
+.entry:hover .entry-tools,.entry:focus-within .entry-tools{opacity:1}
+.entry-tools button{border:none;background:none;color:var(--muted);font-size:12px;cursor:pointer;padding:3px 2px;font-family:inherit}
+.entry-tools button:hover{color:var(--accent)}
+.color-dot-btn{width:22px;height:22px;border-radius:50%;background:var(--ec,var(--ink));
+  border:2px solid var(--paper);box-shadow:0 0 0 1.5px var(--line);cursor:pointer;padding:0;flex:none;
+  transition:transform .14s}
+.color-dot-btn:hover{transform:scale(1.18);box-shadow:0 0 0 2px var(--accent)}
+.entry-edit{width:100%;min-height:64px;margin-bottom:6px}
+.color-menu{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px;padding:8px 10px;
+  border:1.5px dashed var(--line);border-radius:12px;background:var(--paper)}
+.empty-day{text-align:center;color:var(--muted);font-size:14px;padding:26px 10px 18px}
+.composer{border-top:1.5px dashed var(--line);margin-top:16px;padding-top:18px;text-align:center}
+.color-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.color-label{font-size:13px;color:var(--muted)}
+.swatches{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.swatch{width:22px;height:22px;border-radius:50%;border:2px solid transparent;background:var(--sw);
+  cursor:pointer;padding:0;transition:transform .12s;flex:none}
+.swatch:hover{transform:scale(1.15)}
+.swatch.active{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent)}
+input[type="color"]{width:26px;height:26px;border:none;border-radius:50%;background:none;cursor:pointer;padding:0;flex:none}
+input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
+input[type="color"]::-webkit-color-swatch{border:2px solid var(--line);border-radius:50%}
+.status{font-size:13px;color:var(--muted);min-height:21px;margin-bottom:10px}
+.status.error{color:var(--accent)}
+.mic-area{position:relative;display:flex;justify-content:center;align-items:center;height:108px}
+.mic-btn{width:80px;height:80px;border-radius:50%;border:none;background:var(--accent);color:#fff;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .18s ease;
+  position:relative;z-index:2;box-shadow:0 4px 0 rgba(0,0,0,.06)}
+.mic-btn:hover{transform:scale(1.05)}
+.mic-btn:active{transform:scale(.96)}
+.mic-btn svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spark{position:absolute;pointer-events:none;fill:var(--accent);opacity:.75}
+.spark.s1{top:12px;left:calc(50% - 72px);width:12px;height:12px}
+.spark.s2{bottom:16px;right:calc(50% - 76px);width:10px;height:10px;opacity:.5}
+.ring{position:absolute;width:80px;height:80px;border-radius:50%;border:2px solid var(--accent);
+  opacity:0;pointer-events:none}
+.mic-btn.listening + .ring{animation:pulse 1.8s ease-out infinite}
+.mic-btn.listening ~ .ring.r2{animation-delay:.6s}
+@keyframes pulse{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.75);opacity:0}}
+.mic-label{font-size:13px;color:var(--muted);margin-bottom:12px}
+.interim{font-size:14px;color:var(--accent);min-height:21px;margin:0 0 6px;font-style:italic}
+textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;background:var(--paper);
+  padding:11px 14px;font:inherit;font-size:16px;color:var(--ink);resize:vertical;min-height:66px;outline:none}
+textarea:focus{border-color:var(--accent)}
+.actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:10px;flex-wrap:wrap}
+.actions .spacer{flex:1}
+.rec-info{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.banner{background:var(--accent-soft);border:1.5px solid var(--line);color:var(--ink);
+  border-radius:12px;padding:9px 13px;font-size:13px;margin-bottom:12px;text-align:left}
+.past-note{border-top:1.5px dashed var(--line);margin-top:16px;padding-top:18px;text-align:center;
+  color:var(--muted);font-size:14px}
+.past-note button{margin-top:10px}
+.page-foot{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;
+  border-top:1.5px solid var(--line);margin-top:18px;padding-top:10px}
+.search-item{width:100%;text-align:left;border:1.5px solid var(--line);background:var(--paper);
+  border-radius:14px;padding:10px 14px;margin-bottom:8px;cursor:pointer;font:inherit;color:var(--ink)}
+.search-item:hover{border-color:var(--accent)}
+.search-meta{font-size:12px;color:var(--muted);margin-bottom:3px}
+.search-text{font-size:15px;white-space:pre-wrap;word-break:break-word}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-16px);
+  background:var(--ink);color:#fff;padding:9px 18px;border-radius:999px;font-size:13px;
+  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:20px;line-height:1.8}
+@media(max-width:520px){
+  .app{padding:18px 12px calc(32px + env(safe-area-inset-bottom))}
+  .page{padding:20px 16px 14px 20px}
+  h1{font-size:22px}
+  .sub{display:none}
+  .actions .spacer{display:none}
+  .actions button{flex:1}
+  .nav-tabs{justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+<div id="veil"></div>
+<div class="app">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="var(--accent)">
+        <circle cx="12" cy="6" r="4"/><circle cx="17.7" cy="10.2" r="4"/>
+        <circle cx="15.6" cy="16.8" r="4"/><circle cx="8.4" cy="16.8" r="4"/>
+        <circle cx="6.3" cy="10.2" r="4"/></g><circle cx="12" cy="12" r="3" fill="var(--paper)"/>
+      </svg>
+      <h1>随手说</h1>
+    </div>
+    <div class="header-right">
+      <div class="sub" id="stats">还没有记录</div>
+      <button type="button" class="btn dress-btn" id="installBtn" hidden>装到桌面</button>
+      <div class="dress-wrap">
+        <button class="btn dress-btn" id="dressBtn">装扮一下</button>
+        <div class="dress-panel" id="dressPanel" hidden>
+          <div class="dress-title">挑个心情主题</div>
+          <div class="themes" id="themeList"></div>
+          <div class="dress-title">壁纸库 · 点一下就换</div>
+          <div class="wall-grid" id="wallGrid"></div>
+          <div class="dress-title we-only">Steam 壁纸</div>
+          <div class="dress-row we-only">
+            <button type="button" class="btn" id="importWeBtn">导入 Wallpaper Engine 壁纸</button>
+          </div>
+          <div class="import-hint we-only" id="weHint">选 Steam 的 431960 文件夹，自动读取每张壁纸的封面</div>
+          <div class="wall-grid we-only" id="weGrid" hidden></div>
+          <input type="file" id="weFolderInput" webkitdirectory multiple style="display:none">
+          <div class="dress-row" style="margin-top:10px">
+            <button type="button" class="btn" id="randomWallBtn">随机换一张</button>
+            <button type="button" class="btn" id="clearWallpaperBtn">恢复纯色</button>
+          </div>
+          <div class="dress-title">换上自己的图</div>
+          <div class="dress-row">
+            <label class="btn upload-label" id="uploadBtn">📷 从相册 / 选图片<input type="file" id="wallpaperInput" accept="image/*"></label>
+          </div>
+          <label class="drop-zone upload-label" id="dropZone">也可以把图片拖进来，或按 Ctrl + V 粘贴<input type="file" id="wallpaperInputDrop" accept="image/*"></label>
+          <div class="url-row">
+            <input type="url" id="wallpaperUrl" placeholder="或粘贴图片网址">
+            <button type="button" class="btn" id="useUrlBtn">用这个</button>
+          </div>
+          <label class="punct-row"><input type="checkbox" id="glassToggle"> 透明界面 · 让壁纸全显</label>
+          <label class="punct-row" style="margin-top:8px"><input type="checkbox" id="animateWallToggle"> 允许动图壁纸播放</label>
+          <label class="veil-row">背景柔和度
+            <input type="range" id="veilRange" min="0" max="95" value="8">
+            <span id="veilVal">8%</span>
+          </label>
+          <label class="punct-row"><input type="checkbox" id="lightPunctToggle"> 少用标点 · 用空格断句</label>
+          <button type="button" class="btn tiny-btn" id="tidyPunctBtn">把已有句子也整理一下</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <input id="search" placeholder="搜索所有日子里说过的话…" type="search">
+    <button class="btn" id="exportBtn">导出备份</button>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-arrow" id="prevBtn" title="前一天">‹</button>
+    <div class="nav-center">
+      <label class="date-wrap" title="点击选择日期">
+        <span id="navDate"></span>
+        <input type="date" id="datePicker" aria-label="选择日期">
+      </label>
+      <div class="nav-tabs" id="dayStrip"></div>
+    </div>
+    <button class="nav-arrow" id="nextBtn" title="后一天">›</button>
+    <button class="btn today-btn" id="todayBtn">今天</button>
+  </nav>
+
+  <div class="page" id="page">
+    <div class="page-head">
+      <div>
+        <div class="page-date" id="pageDate"></div>
+        <div class="page-meta" id="pageMeta"></div>
+      </div>
+      <div class="page-no" id="pageNo"></div>
+    </div>
+    <div class="rule"></div>
+
+    <div id="entries"></div>
+    <div id="searchResults"></div>
+
+    <div class="composer" id="composer">
+      <div class="color-row">
+        <span class="color-label">这句话的颜色</span>
+        <div class="swatches" id="colorPicker"></div>
+        <input type="color" id="customColor" title="自选颜色" value="#e06c75">
+      </div>
+      <div class="status" id="status">点一下麦克风，想到什么就说什么</div>
+      <div class="mic-area">
+        <svg class="spark s1" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0L9.8 6.2L16 8L9.8 9.8L8 16L6.2 9.8L0 8L6.2 6.2Z"/></svg>
+        <button class="mic-btn" id="micBtn" aria-label="开始或停止语音输入" title="点一下开始说，再点一下记下">
+          <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/><path d="M8 22h8"/></svg>
+        </button>
+        <div class="ring"></div>
+        <div class="ring r2"></div>
+        <svg class="spark s2" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0L9.8 6.2L16 8L9.8 9.8L8 16L6.2 9.8L0 8L6.2 6.2Z"/></svg>
+      </div>
+      <div class="mic-label" id="micLabel">点一下开始说 · 再点一下记在这一页</div>
+      <div class="interim" id="interim"></div>
+      <textarea id="draft" placeholder="也可以直接在这里写…（Ctrl + Enter 记下）"></textarea>
+      <div class="actions">
+        <span class="spacer"></span>
+        <span class="rec-info" id="recInfo"></span>
+        <button class="btn rec" id="recBtn">录音留存</button>
+        <button class="btn primary" id="saveBtn">记下这一句</button>
+      </div>
+    </div>
+
+    <div class="past-note" id="pastNote">
+      这是过去的一页，只能翻看<br>
+      <button class="btn" id="backTodayBtn">翻回今天继续记</button>
+    </div>
+
+    <div class="page-foot">
+      <span id="footCount"></span>
+      <span>随手说 · 每日一页</span>
+    </div>
+  </div>
+
+  <footer>
+    内容只保存在这台设备的浏览器里，不会上传 · 记得偶尔导出备份<br>
+    5 分钟内连续记的话共用同一个时间（24 小时制）· 到了新的一天自动翻开新的一页
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const KEY = 'voice_diary_entries_v1';
+  const STYLE_KEY = 'voice_diary_style_v1';
+  const $ = id => document.getElementById(id);
+  const statusEl=$('status'), interimEl=$('interim'), draft=$('draft');
+  const micBtn=$('micBtn'), micLabel=$('micLabel'), saveBtn=$('saveBtn');
+  const recBtn=$('recBtn'), recInfo=$('recInfo'), entriesEl=$('entries');
+  const searchEl=$('search'), searchResults=$('searchResults'), statsEl=$('stats');
+  const composer=$('composer'), pastNote=$('pastNote'), toastEl=$('toast');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const GAP_MS = 5 * 60 * 1000;
+  const PALETTE = [
+    ['default','默认'], ['#e06c75','草莓'], ['#e8944a','橘子'], ['#d4a13c','蜂蜜'],
+    ['#5fa57a','抹茶'], ['#4c9db3','苏打'], ['#8f7ac4','薰衣草'], ['#d9709b','蜜桃'], ['#6c7fc4','蓝莓']
+  ];
+  const THEMES = [
+    ['cream','奶油纸',['#f8f2e7','#e98b74','#fffdf8']],
+    ['peach','蜜桃汽水',['#fdece8','#e8798c','#fffaf8']],
+    ['mint','薄荷云',['#e9f5ee','#63ab89','#fbfffc']],
+    ['night','夜灯下',['#262a40','#e58a72','#fffaf2']]
+  ];
+  const WALLS = [
+    ['cloud','奶油云','radial-gradient(circle at 20% 20%,#fff6e8 0%,transparent 55%),radial-gradient(circle at 80% 70%,#ffe6d6 0%,transparent 50%),linear-gradient(135deg,#fbf3e6,#f4e4d3)'],
+    ['peach','蜜桃日光','radial-gradient(circle at 75% 25%,#ffd4c4 0%,transparent 55%),linear-gradient(160deg,#ffeae3,#f8cfd6)'],
+    ['mint','薄荷汽水','radial-gradient(circle at 25% 75%,#bfe8d5 0%,transparent 55%),linear-gradient(140deg,#e6f6ec,#cfece4)'],
+    ['lavender','薰衣草','radial-gradient(circle at 70% 30%,#ddd0fa 0%,transparent 55%),linear-gradient(150deg,#f2edff,#e1d6f8)'],
+    ['soda','海盐苏打','radial-gradient(circle at 30% 30%,#c7eaff 0%,transparent 55%),linear-gradient(140deg,#e8f6ff,#d4eaf9)'],
+    ['sakura','樱花信纸','radial-gradient(circle at 80% 80%,#ffd2e2 0%,transparent 55%),repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 12px,transparent 12px 24px),linear-gradient(135deg,#fff0f4,#fbdde8)'],
+    ['honey','蜂蜜格子','repeating-linear-gradient(90deg,rgba(255,255,255,.3) 0 26px,transparent 26px 52px),repeating-linear-gradient(0deg,rgba(255,255,255,.24) 0 26px,transparent 26px 52px),linear-gradient(135deg,#fff3d6,#fae0b4)'],
+    ['starry','夜空星光','radial-gradient(circle at 20% 25%,#4c5180 0%,transparent 55%),radial-gradient(circle at 80% 75%,#3c4066 0%,transparent 50%),linear-gradient(145deg,#2b2f4a,#1d2036)']
+  ];
+
+  let entries = load();
+  let style = loadStyle();
+  let today = dayKey(Date.now());
+  let viewDay = today;
+  let editingId = null, colorMenuId = null, toastTimer = null;
+  let recognition = null, isListening = false, shouldRestart = false, interimText = '';
+  let mediaRecorder = null, audioChunks = [], recTimer = null, recSeconds = 0;
+  let weItems = [], weUrls = [], weActiveIndex = -1;
+
+  function load(){
+    try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; }
+    catch(e){ return []; }
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(entries)); }
+    catch(e){ setStatus('本地存储空间不足，请先导出备份', true); }
+  }
+  function softenPunct(t){
+    return String(t || '')
+      .replace(/[，。、；：,.;:]/g, ' ')
+      .replace(/[\u3000\s]+/g, ' ')
+      .replace(/\s+([！？!?])/g, '$1')
+      .trim();
+  }
+  function formatText(t){
+    return style.lightPunct ? softenPunct(t) : String(t || '').trim();
+  }
+  function loadStyle(){
+    const def = { theme:'cream', color:'default', wallpaper:null, veil:0.08, lightPunct:true, glass:true, animateWall:false };
+    try{
+      const s = JSON.parse(localStorage.getItem(STYLE_KEY) || '{}');
+      const isOld = !('glass' in s);
+      return {
+        theme: THEMES.some(t => t[0] === s.theme) ? s.theme : 'cream',
+        color: /^#[0-9a-fA-F]{6}$/.test(s.color || '') ? s.color : 'default',
+        wallpaper: typeof s.wallpaper === 'string' &&
+          (s.wallpaper.startsWith('data:image/') || s.wallpaper.startsWith('preset:') || /^https?:\/\//.test(s.wallpaper))
+          ? s.wallpaper : null,
+        veil: isOld ? .08 : (typeof s.veil === 'number' ? Math.min(.95, Math.max(0, s.veil)) : .72),
+        lightPunct: s.lightPunct !== false,
+        glass: isOld ? true : s.glass !== false,
+        animateWall: s.animateWall === true
+      };
+    }catch(e){ return def; }
+  }
+  function saveStyle(){
+    try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)); }
+    catch(e){
+      style.wallpaper = null;
+      try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch(_) {}
+      toast('图片太大没能存下，已恢复纯色背景');
+    }
+  }
+  function freezeGifToJpeg(src){
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        try{
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          c.getContext('2d').drawImage(img, 0, 0);
+          resolve(c.toDataURL('image/jpeg', .88));
+        }catch(e){ reject(e); }
+      };
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+  let toneSeq = 0;
+  function detectWallTone(src){
+    const seq = ++toneSeq;
+    delete document.documentElement.dataset.wall;
+    if(!src || src.startsWith('preset:')) return;
+    const img = new Image();
+    if(/^https?:\/\//.test(src)) img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if(seq !== toneSeq) return;
+      try{
+        const c = document.createElement('canvas'); c.width = 24; c.height = 24;
+        const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 24, 24);
+        const d = ctx.getImageData(0, 0, 24, 24).data;
+        let sum = 0, n = 0;
+        for(let i = 0; i < d.length; i += 4){ sum += .299*d[i] + .587*d[i+1] + .114*d[i+2]; n++; }
+        document.documentElement.dataset.wall = (sum / n) < 140 ? 'dark' : 'light';
+      }catch(e){}
+    };
+    img.src = src;
+  }
+  function applyStyle(){
+    document.documentElement.dataset.theme = style.theme;
+    document.documentElement.style.setProperty('--veil', style.veil);
+    if(style.wallpaper && style.wallpaper.startsWith('preset:')){
+      const p = WALLS.find(w => w[0] === style.wallpaper.slice(7));
+      document.body.style.backgroundImage = p ? p[2] : '';
+      document.body.classList.toggle('has-wallpaper', !!p);
+      detectWallTone(null);
+    } else if(style.wallpaper){
+      document.body.style.backgroundImage = 'url("' + style.wallpaper.replace(/"/g,'') + '")';
+      document.body.classList.add('has-wallpaper');
+      detectWallTone(style.wallpaper);
+      if(!style.animateWall && style.wallpaper.startsWith('data:image/gif')){
+        freezeGifToJpeg(style.wallpaper).then(url => {
+          style.wallpaper = url; saveStyle(); applyStyle();
+        }).catch(() => {});
+      }
+    } else {
+      document.body.style.backgroundImage = '';
+      document.body.classList.remove('has-wallpaper');
+      detectWallTone(null);
+    }
+    $('veilRange').value = Math.round(style.veil * 100);
+    $('veilVal').textContent = Math.round(style.veil * 100) + '%';
+    $('lightPunctToggle').checked = style.lightPunct !== false;
+    $('glassToggle').checked = style.glass !== false;
+    $('animateWallToggle').checked = style.animateWall === true;
+    document.documentElement.dataset.glass = style.glass !== false ? '1' : '0';
+    renderThemeList();
+    renderWallGrid();
+    renderColorPicker();
+  }
+  function renderWallGrid(){
+    $('wallGrid').innerHTML = WALLS.map(w =>
+      '<button type="button" class="wall-card' + (style.wallpaper === 'preset:' + w[0] ? ' active' : '') +
+      '" data-wall="' + w[0] + '" style="background:' + w[2] + '" title="' + w[1] + '"><span>' + w[1] + '</span></button>'
+    ).join('');
+  }
+  function renderThemeList(){
+    $('themeList').innerHTML = THEMES.map(t =>
+      '<button class="theme-card' + (style.theme === t[0] ? ' active' : '') + '" data-theme="' + t[0] + '">' +
+      '<span class="theme-dots">' + t[2].map(c => '<i style="background:' + c + '"></i>').join('') +
+      '</span>' + t[1] + '</button>'
+    ).join('');
+  }
+  function swatchHtml(color, title, active){
+    const bg = color === 'default' ? 'var(--ink)' : color;
+    return '<button class="swatch' + (active ? ' active' : '') + '" style="--sw:' + bg + '" data-color="' + color +
+      '" title="' + title + '" aria-label="' + title + '"></button>';
+  }
+  function renderColorPicker(){
+    $('colorPicker').innerHTML = PALETTE.map(p => swatchHtml(p[0], p[1], style.color === p[0])).join('');
+    if(/^#[0-9a-fA-F]{6}$/.test(style.color || '')) $('customColor').value = style.color;
+  }
+  function safeColor(c){ return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : 'var(--ink)'; }
+  function colorOf(e){ return safeColor(e.color); }
+  function nextColor(cur){
+    const idx = PALETTE.findIndex(p => p[0] === (cur || 'default'));
+    return PALETTE[(idx + 1) % PALETTE.length][0];
+  }
+  function setStatus(msg, isError){
+    statusEl.textContent = msg;
+    statusEl.className = 'status' + (isError ? ' error' : '');
+  }
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3600);
+  }
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function dayKey(ts){
+    const d = new Date(ts);
+    return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  }
+  function shiftDay(key, delta){
+    const d = new Date(key + 'T00:00:00');
+    d.setDate(d.getDate() + delta);
+    return dayKey(d.getTime());
+  }
+  function weekName(key){
+    return ['周日','周一','周二','周三','周四','周五','周六'][new Date(key + 'T00:00:00').getDay()];
+  }
+  function shortDate(key){
+    const p = key.split('-');
+    return Number(p[1]) + '月' + Number(p[2]) + '日';
+  }
+  function fullDate(key){
+    return key.slice(0,4) + '年' + shortDate(key) + ' ' + weekName(key);
+  }
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function entriesOf(key){
+    return entries.filter(e => dayKey(e.createdAt) === key).sort((a,b) => a.createdAt - b.createdAt);
+  }
+  function writtenDays(){
+    return [...new Set(entries.map(e => dayKey(e.createdAt)))].sort();
+  }
+  function pageNumberOf(key){
+    return writtenDays().filter(d => d < key).length + 1;
+  }
+
+  function renderStats(){
+    const days = writtenDays();
+    statsEl.textContent = entries.length ? '共 ' + days.length + ' 页 · ' + entries.length + ' 句' : '还没有记录';
+  }
+  function renderNav(){
+    $('navDate').textContent = fullDate(viewDay);
+    $('datePicker').value = viewDay;
+    $('datePicker').max = today;
+    $('nextBtn').disabled = viewDay >= today;
+    const days = new Set(writtenDays());
+    let strip = '';
+    for(let i = 13; i >= 0; i--){
+      const k = shiftDay(today, -i), has = days.has(k), active = k === viewDay;
+      strip += '<button class="tab' + (has ? ' has' : '') + (active ? ' active' : '') + '" data-day="' + k +
+        '" title="' + fullDate(k) + (has ? ' · 有记录' : '') + '">' + Number(k.slice(8)) +
+        (has ? '<span class="dot"></span>' : '') + '</button>';
+    }
+    $('dayStrip').innerHTML = strip;
+  }
+  function renderPage(){
+    const isToday = viewDay === today;
+    const q = searchEl.value.trim().toLowerCase();
+    $('pageDate').textContent = shortDate(viewDay) + ' · ' + weekName(viewDay);
+    $('pageNo').textContent = '第 ' + pageNumberOf(viewDay) + ' 页';
+    $('footCount').textContent = entriesOf(viewDay).length + ' 句';
+
+    if(q){
+      $('pageMeta').textContent = '跨所有日期的搜索结果';
+      composer.style.display = 'none'; pastNote.style.display = 'none'; entriesEl.style.display = 'none';
+      const hits = entries.filter(e => e.text.toLowerCase().includes(q)).sort((a,b) => b.createdAt - a.createdAt);
+      if(!hits.length){
+        searchResults.innerHTML = '<div class="empty-day">没有找到相关的话</div>';
+      } else {
+        searchResults.innerHTML = hits.map(e => {
+          const d = new Date(e.createdAt), k = dayKey(e.createdAt);
+          return '<button class="search-item" data-jump="' + k + '"><div class="search-meta">' +
+            shortDate(k) + ' ' + weekName(k) + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) +
+            '</div><div class="search-text" style="color:' + colorOf(e) + '">' + escapeHtml(e.text) + '</div></button>';
+        }).join('');
+      }
+      return;
+    }
+
+    searchResults.innerHTML = '';
+    entriesEl.style.display = '';
+    const items = entriesOf(viewDay);
+    $('pageMeta').textContent = (viewDay === today ? '今天 · ' : viewDay === shiftDay(today,-1) ? '昨天 · ' : '') +
+      (items.length ? '记下了 ' + items.length + ' 句' : '这一页还空着');
+
+    if(!items.length){
+      entriesEl.innerHTML = '<div class="empty-day">' +
+        (isToday ? '这一页还空着，点下面的麦克风说第一句吧' : '这一天没有留下记录') + '</div>';
+    } else {
+      let lastLabeledAt = null;
+      entriesEl.innerHTML = items.map((e, idx) => {
+        const d = new Date(e.createdAt), c = colorOf(e);
+        const timeStr = pad(d.getHours()) + ':' + pad(d.getMinutes());
+        const byGap = idx === 0 || lastLabeledAt === null || (e.createdAt - lastLabeledAt > GAP_MS);
+        if(byGap) lastLabeledAt = e.createdAt;
+        const showTime = editingId === e.id || byGap;
+        const timeCell = showTime
+          ? '<div class="entry-time" title="' + timeStr + '">' + timeStr + '</div>'
+          : '<div class="entry-time" title="' + timeStr + '（与上句连续）"></div>';
+        if(editingId === e.id){
+          return '<div class="entry" style="--ec:' + c + '">' + timeCell +
+            '<div class="entry-main"><textarea class="entry-edit" id="editBox">' + escapeHtml(e.text) +
+            '</textarea><div class="actions"><button class="btn" data-act="cancel-edit">取消</button>' +
+            '<button class="btn primary" data-act="commit-edit" data-id="' + e.id + '">保存修改</button></div></div></div>';
+        }
+        let menu = '';
+        if(colorMenuId === e.id){
+          menu = '<div class="color-menu">' + PALETTE.map(p => swatchHtml(p[0], p[1], (e.color || 'default') === p[0])).join('') +
+            '<input type="color" data-act="set-custom" data-id="' + e.id + '" value="' +
+            (/^#[0-9a-fA-F]{6}$/.test(e.color || '') ? e.color : '#e06c75') + '" title="自选颜色"></div>';
+        }
+        return '<div class="entry' + (showTime ? '' : ' grouped') + '" style="--ec:' + c + '">' + timeCell +
+          '<div class="entry-main"><div class="entry-text" style="color:' + c + '">' + escapeHtml(e.text) +
+          '</div><div class="entry-tools">' +
+          '<button class="color-dot-btn" data-act="next-color" data-id="' + e.id + '" title="点一下就换下一个颜色" aria-label="点一下换颜色"></button>' +
+          '<button data-act="color" data-id="' + e.id + '" title="展开色板挑指定颜色">挑颜色</button>' +
+          '<button data-act="edit" data-id="' + e.id + '">编辑</button>' +
+          '<button data-act="del" data-id="' + e.id + '">删除</button></div>' + menu + '</div></div>';
+      }).join('');
+    }
+    composer.style.display = isToday ? '' : 'none';
+    pastNote.style.display = isToday ? 'none' : '';
+  }
+  function renderAll(){ renderStats(); renderNav(); renderPage(); }
+
+  function goToDay(key){
+    if(key > today) key = today;
+    viewDay = key; editingId = null; colorMenuId = null;
+    renderAll();
+  }
+  function scrollToLatest(){
+    const rows = entriesEl.querySelectorAll('.entry');
+    if(rows.length) rows[rows.length-1].scrollIntoView({block:'nearest', behavior:'smooth'});
+  }
+  function addEntry(text){
+    text = formatText(text);
+    if(!text) return;
+    if(viewDay !== today) goToDay(today);
+    entries.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2,7),
+      createdAt: Date.now(), text: text, color: style.color });
+    save(); renderAll(); scrollToLatest();
+  }
+  function renderDraft(){ interimEl.textContent = interimText ? '正在识别：' + formatText(interimText) : ''; }
+  function commitDraft(){
+    const t = formatText(draft.value);
+    if(!t){ setStatus('还没有内容，先说点什么吧'); return; }
+    addEntry(t);
+    draft.value = ''; interimText = ''; renderDraft();
+    setStatus('已记在这一页 · 随时可以继续说');
+  }
+  function finishListening(){
+    isListening = false; shouldRestart = false; recognition = null;
+    if(interimText.trim()) draft.value = formatText((draft.value ? draft.value.replace(/\s+$/,'') + ' ' : '') + interimText.trim());
+    interimText = ''; renderDraft();
+    micBtn.classList.remove('listening');
+    micLabel.textContent = '点一下开始说 · 再点一下记在这一页';
+    commitDraft();
+  }
+  function stopListening(){
+    shouldRestart = false;
+    if(recognition){ try{ recognition.stop(); }catch(e){ finishListening(); } }
+    else finishListening();
+  }
+  function startListening(){
+    if(!SR){
+      setStatus('这个浏览器不支持实时语音转文字，请用电脑版 Edge / Chrome 打开；也可以先点「录音留存」', true);
+      return;
+    }
+    if(isListening){ stopListening(); return; }
+    const rec = new SR();
+    rec.lang = 'zh-CN'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.onstart = () => {
+      isListening = true; micBtn.classList.add('listening');
+      micLabel.textContent = '正在听… 说完再点一下麦克风';
+      setStatus('正在听，慢慢说就好');
+    };
+    rec.onresult = e => {
+      let interim = '';
+      for(let i = e.resultIndex; i < e.results.length; i++){
+        const r = e.results[i], txt = r[0].transcript;
+        if(r.isFinal) draft.value = formatText((draft.value ? draft.value.replace(/\s+$/,'') + ' ' : '') + txt);
+        else interim += txt;
+      }
+      interimText = interim; renderDraft();
+    };
+    rec.onerror = e => {
+      if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+        shouldRestart = false;
+        setStatus('麦克风权限被拒绝，请在浏览器地址栏允许麦克风后重试', true);
+      } else if(e.error === 'network'){
+        shouldRestart = false;
+        setStatus('语音识别连接失败，请检查网络；也可以先打字或录音留存', true);
+      } else if(e.error === 'no-speech'){
+        setStatus('没听到声音，再试着说一句');
+      } else if(e.error !== 'aborted'){
+        setStatus('语音识别中断（' + e.error + '），可再点一次重试', true);
+      }
+    };
+    rec.onend = () => {
+      if(shouldRestart){ try{ rec.start(); }catch(e){ finishListening(); } }
+      else if(isListening){ finishListening(); }
+    };
+    recognition = rec; shouldRestart = true;
+    try{ rec.start(); }
+    catch(e){ shouldRestart = false; setStatus('无法启动语音识别，请检查浏览器权限', true); }
+  }
+
+  function toggleRecording(){
+    if(mediaRecorder && mediaRecorder.state === 'recording'){
+      mediaRecorder.stop(); clearInterval(recTimer);
+      recBtn.textContent = '录音留存'; recInfo.textContent = '';
+      return;
+    }
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined'){
+      setStatus('当前浏览器不支持录音，请用 Edge / Chrome 打开', true); return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+      audioChunks = []; recSeconds = 0;
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = e => { if(e.data.size) audioChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '语音-' + dayKey(Date.now()) + '-' + pad(new Date().getHours()) + pad(new Date().getMinutes()) + '.webm';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        setStatus('录音已保存到下载文件夹');
+      };
+      mediaRecorder.start();
+      recBtn.textContent = '停止并保存录音';
+      recTimer = setInterval(() => {
+        recSeconds++;
+        recInfo.textContent = '录音 ' + pad(Math.floor(recSeconds/60)) + ':' + pad(recSeconds%60);
+      }, 1000);
+      setStatus('正在录音，停止后会自动下载音频文件');
+    }).catch(() => setStatus('无法使用麦克风，请检查浏览器权限', true));
+  }
+
+  function exportMarkdown(){
+    if(!entries.length){ setStatus('还没有可导出的内容'); return; }
+    let out = '# 随手说 · 语音日记\n\n';
+    writtenDays().forEach(k => {
+      out += '\n## ' + fullDate(k) + '\n\n';
+      entriesOf(k).forEach(e => {
+        const d = new Date(e.createdAt);
+        out += '- ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' ' + e.text.replace(/\n/g, '\n  ') + '\n';
+      });
+    });
+    const blob = new Blob([out], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = '语音日记-' + today + '.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast('已导出 Markdown 备份');
+  }
+
+  function renderWeGrid(){
+    $('weGrid').innerHTML = weItems.map((it, i) =>
+      '<button type="button" class="wall-card' + (i === weActiveIndex ? ' active' : '') +
+      '" data-we="' + i + '" style="background-image:url(&quot;' + it.url + '&quot;);background-size:cover;background-position:center" title="' +
+      escapeHtml(it.title) + '"><span>' + escapeHtml(it.title) + '</span></button>'
+    ).join('');
+  }
+  async function ingestWeFiles(files){
+    const groups = new Map();
+    files.forEach(({ path, file }) => {
+      const parts = path.replace(/\\/g, '/').split('/');
+      if(parts[0] === '431960') parts.shift();
+      const key = parts.length > 1 ? parts[0] : '__root__';
+      if(!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ name: parts[parts.length-1], file: file });
+    });
+    const found = [];
+    for(const [key, list] of groups){
+      if(found.length >= 120) break;
+      const pj = list.find(x => x.name.toLowerCase() === 'project.json');
+      let title = key === '__root__' ? '当前壁纸' : key;
+      let previewName = '';
+      if(pj){
+        try{
+          const meta = JSON.parse(await pj.file.text());
+          if(meta.title) title = meta.title;
+          if(meta.preview) previewName = String(meta.preview).split('/').pop().toLowerCase();
+        }catch(e){}
+      }
+      const candidates = list.filter(x => /\.(jpg|jpeg|png|webp|gif)$/i.test(x.name));
+      let img = null;
+      if(previewName) img = candidates.find(x => x.name.toLowerCase() === previewName);
+      if(!img) img = candidates.find(x => /^preview\.(gif|jpg|jpeg|png|webp)$/i.test(x.name));
+      if(!img) img = candidates.find(x => /^bg\.(jpg|jpeg|png|webp)$/i.test(x.name));
+      if(candidates.length){
+        const biggest = candidates.reduce((a, b) => b.file.size > a.file.size ? b : a);
+        if(biggest !== img && biggest.file.size > (img ? img.file.size * 1.4 : 0)) img = biggest;
+      }
+      if(img) found.push({ title: title, file: img.file });
+    }
+    weUrls.forEach(u => URL.revokeObjectURL(u));
+    weUrls = []; weActiveIndex = -1;
+    weItems = found.map(it => {
+      const url = URL.createObjectURL(it.file);
+      weUrls.push(url);
+      return { title: it.title, url: url, file: it.file };
+    });
+    $('weGrid').hidden = weItems.length === 0;
+    $('weHint').textContent = weItems.length
+      ? '找到 ' + weItems.length + ' 张壁纸，点缩略图即可设为背景（动态场景以官方封面显示）'
+      : '没找到可用封面，请选包含 project.json 或 preview.jpg 的壁纸文件夹';
+    renderWeGrid();
+    if(weItems.length) toast('找到 ' + weItems.length + ' 张 Wallpaper 壁纸');
+  }
+  async function pickWeDirectory(){
+    if(window.showDirectoryPicker){
+      try{
+        const handle = await window.showDirectoryPicker({ mode: 'read' });
+        toast('正在读取壁纸目录…');
+        const files = [];
+        async function walk(dir, prefix){
+          let n = 0;
+          for await (const [name, entry] of dir.entries()){
+            if(++n > 500) break;
+            const path = prefix ? prefix + '/' + name : name;
+            if(entry.kind === 'directory'){
+              if(files.length < 4000) await walk(entry, path);
+            } else if(entry.kind === 'file'){
+              files.push({ path: path, file: await entry.getFile() });
+            }
+          }
+        }
+        await walk(handle, '');
+        await ingestWeFiles(files);
+        return;
+      }catch(err){
+        if(err && err.name === 'AbortError') return;
+      }
+    }
+    $('weFolderInput').click();
+  }
+  function compressImageFile(file, max, quality){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if(w > max || h > max){ const s = max / Math.max(w, h); w = Math.round(w*s); h = Math.round(h*s); }
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          try{ resolve(c.toDataURL('image/jpeg', quality)); }catch(e){ reject(e); }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function compressWallpaper(file){
+    return new Promise((resolve, reject) => {
+      const steps = [[1920, .9], [1600, .85], [1200, .78]];
+      let i = 0;
+      (function next(){
+        if(i >= steps.length) return reject(new Error('too big'));
+        const step = steps[i++];
+        compressImageFile(file, step[0], step[1]).then(url => {
+          if(url.length > 3.2 * 1024 * 1024) next(); else resolve(url);
+        }).catch(reject);
+      })();
+    });
+  }
+  async function applyWeWallpaper(item, index){
+    weActiveIndex = index;
+    style.wallpaper = item.url;
+    applyStyle(); renderWeGrid();
+    try{
+      let dataUrl;
+      if(style.animateWall && item.file.type === 'image/gif' && item.file.size < 2 * 1024 * 1024){
+        dataUrl = await new Promise((res, rej) => {
+          const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(item.file);
+        });
+      } else {
+        dataUrl = await compressWallpaper(item.file);
+      }
+      style.wallpaper = dataUrl;
+      saveStyle(); applyStyle();
+      toast('已换上「' + item.title + '」');
+    }catch(e){ toast('已临时换上，刷新后可能需要重新导入'); }
+  }
+  function handleWallpaper(file){
+    if(!file || (file.type && !file.type.startsWith('image/'))){ toast('请选择图片文件'); return; }
+    compressWallpaper(file).then(dataUrl => {
+      style.wallpaper = dataUrl; saveStyle(); applyStyle(); toast('壁纸换好啦');
+    }).catch(() => toast('图片处理失败，换一张试试'));
+  }
+
+  function checkNewDay(){
+    const now = dayKey(Date.now());
+    if(now === today) return;
+    const oldToday = today;
+    today = now;
+    if(viewDay === oldToday){
+      viewDay = now; renderAll();
+      toast('新的一天，已为你翻开新的一页');
+    } else renderNav();
+  }
+
+  $('prevBtn').addEventListener('click', () => goToDay(shiftDay(viewDay, -1)));
+  $('nextBtn').addEventListener('click', () => goToDay(shiftDay(viewDay, 1)));
+  $('todayBtn').addEventListener('click', () => goToDay(today));
+  $('backTodayBtn').addEventListener('click', () => goToDay(today));
+  $('datePicker').addEventListener('change', e => { if(e.target.value) goToDay(e.target.value); });
+  $('dayStrip').addEventListener('click', e => {
+    const b = e.target.closest('button[data-day]');
+    if(b) goToDay(b.dataset.day);
+  });
+  $('dressBtn').addEventListener('click', () => { $('dressPanel').hidden = !$('dressPanel').hidden; });
+  document.addEventListener('click', e => {
+    if(!e.target.closest('.dress-wrap')) $('dressPanel').hidden = true;
+  });
+  $('themeList').addEventListener('click', e => {
+    const b = e.target.closest('button[data-theme]');
+    if(!b) return;
+    style.theme = b.dataset.theme; saveStyle(); applyStyle();
+    toast('主题已换好');
+  });
+  $('wallGrid').addEventListener('click', e => {
+    const b = e.target.closest('button[data-wall]');
+    if(!b) return;
+    style.wallpaper = 'preset:' + b.dataset.wall;
+    saveStyle(); applyStyle();
+    const w = WALLS.find(x => x[0] === b.dataset.wall);
+    toast('已换成「' + (w ? w[1] : '壁纸') + '」');
+  });
+  $('randomWallBtn').addEventListener('click', () => {
+    const options = WALLS.filter(w => 'preset:' + w[0] !== style.wallpaper);
+    const pick = options[Math.floor(Math.random() * options.length)];
+    style.wallpaper = 'preset:' + pick[0]; saveStyle(); applyStyle();
+    toast('随机换到「' + pick[1] + '」');
+  });
+  $('importWeBtn').addEventListener('click', pickWeDirectory);
+  $('weFolderInput').addEventListener('change', e => {
+    const list = e.target.files;
+    if(list && list.length){
+      const arr = [];
+      for(let i = 0; i < list.length; i++){
+        arr.push({ path: list[i].webkitRelativePath || list[i].name, file: list[i] });
+      }
+      ingestWeFiles(arr);
+    }
+    e.target.value = '';
+  });
+  $('weGrid').addEventListener('click', e => {
+    const b = e.target.closest('button[data-we]');
+    if(!b) return;
+    const idx = Number(b.dataset.we);
+    if(weItems[idx]) applyWeWallpaper(weItems[idx], idx);
+  });
+  $('uploadBtn').addEventListener('click', () => toast('正在打开相册…'));
+  ['wallpaperInput','wallpaperInputDrop'].forEach(id => {
+    $(id).addEventListener('change', e => {
+      if(e.target.files && e.target.files[0]) handleWallpaper(e.target.files[0]);
+      e.target.value = '';
+    });
+  });
+  $('useUrlBtn').addEventListener('click', () => {
+    const u = $('wallpaperUrl').value.trim();
+    if(!/^https?:\/\//.test(u)){ toast('请粘贴以 http:// 或 https:// 开头的图片地址'); return; }
+    style.wallpaper = u; saveStyle(); applyStyle(); toast('壁纸网址已应用');
+  });
+  $('dropZone').addEventListener('dragover', e => {
+    e.preventDefault(); $('dropZone').classList.add('over');
+  });
+  $('dropZone').addEventListener('dragleave', () => $('dropZone').classList.remove('over'));
+  $('dropZone').addEventListener('drop', e => {
+    e.preventDefault(); $('dropZone').classList.remove('over');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if(f) handleWallpaper(f);
+  });
+  document.addEventListener('paste', e => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if(!items) return;
+    for(let i = 0; i < items.length; i++){
+      if(items[i].type && items[i].type.startsWith('image/')){
+        const f = items[i].getAsFile();
+        if(f){ handleWallpaper(f); e.preventDefault(); break; }
+      }
+    }
+  });
+  $('clearWallpaperBtn').addEventListener('click', () => {
+    style.wallpaper = null; saveStyle(); applyStyle(); toast('已恢复纯色背景');
+  });
+  $('veilRange').addEventListener('input', e => {
+    style.veil = Number(e.target.value) / 100;
+    $('veilVal').textContent = e.target.value + '%';
+    document.documentElement.style.setProperty('--veil', style.veil);
+    saveStyle();
+  });
+  $('glassToggle').addEventListener('change', e => {
+    style.glass = e.target.checked;
+    if(style.glass && style.veil > .2) style.veil = .08;
+    if(!style.glass && style.veil < .2) style.veil = .72;
+    saveStyle(); applyStyle();
+    toast(style.glass ? '界面已透明 壁纸完整显现' : '已恢复纸页外观');
+  });
+  $('animateWallToggle').addEventListener('change', e => {
+    style.animateWall = e.target.checked;
+    saveStyle();
+    toast(style.animateWall ? '下次换动图时会保留动画' : '动图壁纸已改为静止 重新选一次生效');
+  });
+  $('lightPunctToggle').addEventListener('change', e => {
+    style.lightPunct = e.target.checked;
+    saveStyle();
+    toast(style.lightPunct ? '已切换为空格断句' : '已恢复保留标点');
+  });
+  $('tidyPunctBtn').addEventListener('click', () => {
+    if(!style.lightPunct){ toast('先打开「少用标点」再整理'); return; }
+    if(!confirm('把已记录句子里的逗号、句号等换成空格？建议先导出备份，此操作不可撤销。')) return;
+    let n = 0;
+    entries.forEach(item => { const t = softenPunct(item.text); if(t !== item.text){ item.text = t; n++; } });
+    if(n){ save(); renderAll(); toast('已整理 ' + n + ' 句'); }
+    else toast('没有需要整理的标点');
+  });
+  $('colorPicker').addEventListener('click', e => {
+    const b = e.target.closest('button[data-color]');
+    if(!b) return;
+    style.color = b.dataset.color; saveStyle(); renderColorPicker();
+    const name = (PALETTE.find(p => p[0] === style.color) || [,'自选'])[1];
+    toast('下一句用「' + name + '」色');
+  });
+  $('customColor').addEventListener('input', e => {
+    style.color = e.target.value; saveStyle(); renderColorPicker();
+  });
+  micBtn.addEventListener('click', startListening);
+  saveBtn.addEventListener('click', commitDraft);
+  recBtn.addEventListener('click', toggleRecording);
+  exportBtn.addEventListener('click', exportMarkdown);
+  searchEl.addEventListener('input', renderPage);
+  draft.addEventListener('keydown', e => {
+    if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); commitDraft(); }
+  });
+  entriesEl.addEventListener('click', e => {
+    const el = e.target.closest('button[data-act], input[data-act]');
+    if(!el) return;
+    const act = el.dataset.act, id = el.dataset.id;
+    if(act === 'del'){
+      if(confirm('确定删除这一句吗？')){
+        entries = entries.filter(x => x.id !== id); save(); renderAll();
+      }
+    } else if(act === 'edit'){
+      editingId = id; colorMenuId = null; renderPage();
+      const box = $('editBox'); if(box){ box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+    } else if(act === 'cancel-edit'){
+      editingId = null; renderPage();
+    } else if(act === 'commit-edit'){
+      const val = formatText($('editBox').value);
+      if(val){ const item = entries.find(x => x.id === id); if(item) item.text = val; save(); }
+      editingId = null; renderPage();
+    } else if(act === 'next-color'){
+      const item = entries.find(x => x.id === id);
+      if(item){ item.color = nextColor(item.color); save(); renderPage(); }
+    } else if(act === 'color'){
+      colorMenuId = colorMenuId === id ? null : id;
+      editingId = null; renderPage();
+    } else if(act === 'set-color'){
+      const item = entries.find(x => x.id === id);
+      if(item){ item.color = el.dataset.color; save(); }
+      colorMenuId = null; renderPage();
+    }
+  });
+  entriesEl.addEventListener('input', e => {
+    const el = e.target;
+    if(el.matches('input[data-act="set-custom"]')){
+      const item = entries.find(x => x.id === el.dataset.id);
+      if(item){ item.color = el.value; save(); }
+      colorMenuId = null; renderPage();
+    }
+  });
+  searchResults.addEventListener('click', e => {
+    const b = e.target.closest('button[data-jump]');
+    if(b){ searchEl.value = ''; goToDay(b.dataset.jump); }
+  });
+
+  if(!SR){
+    const banner = document.createElement('div');
+    banner.className = 'banner';
+    banner.textContent = '当前浏览器不支持实时语音转文字。用电脑版 Edge / Chrome 打开即可说话自动成字；手机或 Safari 可先点「录音留存」把声音存下来。';
+    composer.insertBefore(banner, composer.firstChild);
+  }
+  let deferredInstall = null;
+  const installBtn = $('installBtn');
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if(isIOS || window.matchMedia('(display-mode: standalone)').matches) installBtn.hidden = false;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstall = e;
+    installBtn.hidden = false;
+    installBtn.textContent = '装到桌面';
+  });
+  installBtn.addEventListener('click', async () => {
+    if(deferredInstall){
+      deferredInstall.prompt();
+      const res = await deferredInstall.userChoice;
+      deferredInstall = null;
+      if(res && res.outcome === 'accepted') toast('已添加到桌面，以后点图标就能打开');
+      installBtn.hidden = true;
+    } else if(isIOS){
+      toast('点底部「分享」→「添加到主屏幕」即可');
+    } else {
+      toast('用 Chrome / Edge 菜单里的「安装此应用」即可');
+    }
+  });
+  window.addEventListener('appinstalled', () => { installBtn.hidden = true; toast('安装成功'); });
+  if('serviceWorker' in navigator &&
+     (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
+
+  applyStyle();
+  renderAll();
+  setInterval(checkNewDay, 15000);
+})();
+</script>
+</body>
+</html>
